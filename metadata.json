@@ -1,0 +1,6 @@
+{
+  "name": "RupeeLedger",
+  "description": "Mobile-first personal loan, EMI tracker, prepayment simulator, and Indian Financial Year amortization manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

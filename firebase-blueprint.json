@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile and KYC",
+      "description": "Private borrower profile and Indian KYC details stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Account display name.",
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Legal full name matching KYC records.",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact mobile number.",
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{0,20}$"
+        },
+        "dob": {
+          "type": "string",
+          "description": "Date of birth in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "city": {
+          "type": "string",
+          "description": "City of residence.",
+          "maxLength": 80
+        },
+        "monthlyIncome": {
+          "type": "number",
+          "description": "Net monthly income in INR."
+        },
+        "panNumber": {
+          "type": "string",
+          "description": "Indian Permanent Account Number (PAN).",
+          "maxLength": 10,
+          "pattern": "^([A-Z]{5}[0-9]{4}[A-Z])?$"
+        },
+        "aadhaarLast4": {
+          "type": "string",
+          "description": "Last 4 digits of Aadhaar for masked reference.",
+          "maxLength": 4,
+          "pattern": "^(\\d{4})?$"
+        },
+        "address": {
+          "type": "string",
+          "description": "Residential address for KYC.",
+          "maxLength": 300
+        },
+        "kycStatus": {
+          "type": "string",
+          "enum": ["not_submitted", "submitted"],
+          "description": "Self-declared KYC completion status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "fullName",
+        "phone",
+        "dob",
+        "city",
+        "monthlyIncome",
+        "panNumber",
+        "aadhaarLast4",
+        "address",
+        "kycStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAlerts": {
+      "title": "User Alert Preferences",
+      "description": "Browser notification and email alert preferences for EMI reminders.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "browserNotificationsEnabled": {
+          "type": "boolean"
+        },
+        "emailAlertsEnabled": {
+          "type": "boolean"
+        },
+        "alertEmail": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "daysBeforeDue": {
+          "type": "integer"
+        },
+        "lastNotifiedDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "browserNotificationsEnabled",
+        "emailAlertsEnabled",
+        "alertEmail",
+        "daysBeforeDue",
+        "lastNotifiedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserLoan": {
+      "title": "User Loan Record",
+      "description": "Individual loan tracked by an authenticated borrower.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lenderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "loanType": {
+          "type": "string",
+          "enum": [
+            "Home Loan",
+            "Vehicle Loan",
+            "Personal Loan",
+            "Education Loan",
+            "Credit Card EMI"
+          ]
+        },
+        "principalAmount": {
+          "type": "number"
+        },
+        "annualInterestRate": {
+          "type": "number"
+        },
+        "tenureMonths": {
+          "type": "integer"
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "emiDueDay": {
+          "type": "integer"
+        },
+        "paidEmis": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "lenderName",
+        "loanType",
+        "principalAmount",
+        "annualInterestRate",
+        "tenureMonths",
+        "startDate",
+        "emiDueDay",
+        "paidEmis",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private borrower profile and Indian KYC details isolated to the owner."
+    },
+    "/users/{userId}/private/alerts": {
+      "schema": { "$ref": "#/entities/UserAlerts" },
+      "description": "Private EMI alert preferences isolated to the owner."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/UserLoan" },
+      "description": "Loans owned and managed by the authenticated user."
+    }
+  }
+}

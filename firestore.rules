@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'fullName',
+          'phone',
+          'dob',
+          'city',
+          'monthlyIncome',
+          'panNumber',
+          'aadhaarLast4',
+          'address',
+          'kycStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'fullName',
+          'phone',
+          'dob',
+          'city',
+          'monthlyIncome',
+          'panNumber',
+          'aadhaarLast4',
+          'address',
+          'kycStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.fullName is string && data.fullName.size() <= 120
+        && data.phone is string && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]{0,20}$')
+        && data.dob is string && data.dob.size() <= 10 && data.dob.matches('^(\\d{4}-\\d{2}-\\d{2})?$')
+        && data.city is string && data.city.size() <= 80
+        && (data.monthlyIncome is int || data.monthlyIncome is float)
+        && data.monthlyIncome >= 0 && data.monthlyIncome <= 100000000
+        && data.panNumber is string && data.panNumber.size() <= 10 && data.panNumber.matches('^([A-Z]{5}[0-9]{4}[A-Z])?$')
+        && data.aadhaarLast4 is string && data.aadhaarLast4.size() <= 4 && data.aadhaarLast4.matches('^(\\d{4})?$')
+        && data.address is string && data.address.size() <= 300
+        && data.kycStatus is string && data.kycStatus in ['not_submitted', 'submitted']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAlerts(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'browserNotificationsEnabled',
+          'emailAlertsEnabled',
+          'alertEmail',
+          'daysBeforeDue',
+          'lastNotifiedDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'browserNotificationsEnabled',
+          'emailAlertsEnabled',
+          'alertEmail',
+          'daysBeforeDue',
+          'lastNotifiedDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.browserNotificationsEnabled is bool
+        && data.emailAlertsEnabled is bool
+        && data.alertEmail is string && data.alertEmail.size() <= 254
+        && data.daysBeforeDue is int && data.daysBeforeDue >= 0 && data.daysBeforeDue <= 30
+        && data.lastNotifiedDate is string && data.lastNotifiedDate.size() <= 10 && data.lastNotifiedDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserLoan(data, userId, loanId) {
+      return data.keys().hasAll([
+          'id',
+          'uid',
+          'lenderName',
+          'loanType',
+          'principalAmount',
+          'annualInterestRate',
+          'tenureMonths',
+          'startDate',
+          'emiDueDay',
+          'paidEmis',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'lenderName',
+          'loanType',
+          'principalAmount',
+          'annualInterestRate',
+          'tenureMonths',
+          'startDate',
+          'emiDueDay',
+          'paidEmis',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == loanId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.lenderName is string && data.lenderName.size() >= 1 && data.lenderName.size() <= 120
+        && data.loanType is string && data.loanType in ['Home Loan', 'Vehicle Loan', 'Personal Loan', 'Education Loan', 'Credit Card EMI']
+        && (data.principalAmount is int || data.principalAmount is float)
+        && data.principalAmount >= 1000 && data.principalAmount <= 1000000000
+        && (data.annualInterestRate is int || data.annualInterestRate is float)
+        && data.annualInterestRate >= 0 && data.annualInterestRate <= 60
+        && data.tenureMonths is int && data.tenureMonths >= 1 && data.tenureMonths <= 480
+        && data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.emiDueDay is int && data.emiDueDay >= 1 && data.emiDueDay <= 31
+        && data.paidEmis is int && data.paidEmis >= 0 && data.paidEmis <= data.tenureMonths
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'fullName',
+          'phone',
+          'dob',
+          'city',
+          'monthlyIncome',
+          'panNumber',
+          'aadhaarLast4',
+          'address',
+          'kycStatus',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /users/{userId}/private/alerts {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAlerts(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAlerts(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'browserNotificationsEnabled',
+          'emailAlertsEnabled',
+          'alertEmail',
+          'daysBeforeDue',
+          'lastNotifiedDate',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /users/{userId}/loans/{loanId} {
+      allow get: if isValidId(userId) && isValidId(loanId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+      allow create: if isValidId(userId)
+        && isValidId(loanId)
+        && isOwner(userId)
+        && isValidUserLoan(incoming(), userId, loanId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidId(loanId)
+        && isOwner(userId)
+        && isValidUserLoan(incoming(), userId, loanId)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['paidEmis', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'lenderName',
+            'loanType',
+            'principalAmount',
+            'annualInterestRate',
+            'tenureMonths',
+            'startDate',
+            'emiDueDay',
+            'paidEmis',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isValidId(loanId) && isOwner(userId);
+    }
+  }
+}
